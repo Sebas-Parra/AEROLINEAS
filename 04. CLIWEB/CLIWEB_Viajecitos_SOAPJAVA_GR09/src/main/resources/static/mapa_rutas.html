@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa de rutas</title>
+<!-- Mismo archivo en web, escritorio y móvil: Leaflet + OpenStreetMap (mapa) y OSRM (camino al aeropuerto). -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { box-sizing: border-box; } html, body { margin: 0; height: 100%; font: 15px/1.45 Poppins, "Segoe UI", Roboto, sans-serif; color: #1f2a3d; }
+  body { display: grid; grid-template-columns: 1fr 380px; } #mapa { height: 100%; z-index: 0; } #panel { overflow-y: auto; padding: 18px; background: #fff; border-left: 1px solid #dfe5ee; }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 52% 48%; } #panel { border: 0; padding: 14px; } }
+  h1 { font-size: 1.2rem; font-weight: 600; margin: 0 0 10px; } h2 { font-size: 1.08rem; font-weight: 600; margin: 0 0 4px; } p { margin: 4px 0; }
+  select, button { font: inherit; min-height: 44px; border-radius: 8px; } select { width: 100%; border: 1px solid #b9c4d4; background: #fff; padding: 0 10px; color: inherit; margin-top: 4px; }
+  button { border: 0; background: #1565c0; color: #fff; padding: 0 16px; cursor: pointer; } button.claro { background: #fff; color: #1565c0; border: 1px solid #1565c0; }
+  .ruta { display: flex; width: 100%; justify-content: space-between; gap: 10px; align-items: center; text-align: left; background: #fff; color: inherit; border-bottom: 1px solid #dfe5ee; border-radius: 0; padding: 9px 4px; }
+  .ruta:hover { background: #f1f6fc; } .ruta small { color: #5d6b82; display: block; } .ruta b { white-space: nowrap; font-weight: 600; }
+  #detalle:not(:empty) { background: #eef5fd; border-radius: 10px; padding: 14px; margin: 14px 0; } .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  #camino:not(:empty) { margin-top: 12px; } .error { color: #8c1d18; } ol { padding-left: 20px; margin: 8px 0 0; font-size: .92rem; }
+  .leaflet-tooltip { font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="mapa"></div>
+<div id="panel"><h1>Rutas de Aerolíneas Cóndor</h1><label>Salidas desde<select id="origen"></select></label><div id="detalle" aria-live="polite"></div><div id="lista"></div></div>
+<script>
+  // iniciar(ciudades, rutas, latitud, longitud, alBuscar): la llama la aplicación que muestra el mapa.
+  var mapa, ciudades = {}, rutas = [], aqui = null, capaRutas, capaCamino, elegida = null, esperandoPunto = false, alBuscar = null;
+  var OSRM = 'https://router.project-osrm.org/route/v1/driving/', CENTRO_QUITO = [-0.2202, -78.5123];
+  var $ = function (id) { return document.getElementById(id); };
+  function texto(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+  function duracion(min) { min = Math.round(min); return min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0') + ' min'; }
+  function km(a, b) { return L.latLng(a).distanceTo(b) / 1000; }
+  function punto(codigo) { return [ciudades[codigo].latitud, ciudades[codigo].longitud]; }
+
+  // Arco de círculo máximo: el camino más corto sobre la esfera.
+  function arco(a, b) {
+    var r = Math.PI / 180, v = [a, b].map(function (p) { return [Math.cos(p[0] * r) * Math.cos(p[1] * r), Math.cos(p[0] * r) * Math.sin(p[1] * r), Math.sin(p[0] * r)]; });
+    var w = Math.acos(Math.min(1, v[0][0] * v[1][0] + v[0][1] * v[1][1] + v[0][2] * v[1][2])), puntos = [];
+    for (var i = 0; i <= 48; i++) {
+      var t = i / 48, p = Math.sin((1 - t) * w) / Math.sin(w), q = Math.sin(t * w) / Math.sin(w);
+      var x = p * v[0][0] + q * v[1][0], y = p * v[0][1] + q * v[1][1], z = p * v[0][2] + q * v[1][2];
+      puntos.push([Math.atan2(z, Math.hypot(x, y)) / r, Math.atan2(y, x) / r]);
+    }
+    return puntos;
+  }
+
+  function iniciar(listaCiudades, listaRutas, lat, lon, buscar) {
+    listaCiudades.forEach(function (c) { ciudades[c.codigo] = c; });
+    rutas = listaRutas; alBuscar = buscar || null; if (lat != null && lon != null) aqui = [lat, lon];
+    mapa = L.map('mapa').setView([0, -80], 5);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapa);
+    capaRutas = L.layerGroup().addTo(mapa); capaCamino = L.layerGroup().addTo(mapa);
+    listaCiudades.forEach(function (c) {
+      L.circleMarker([c.latitud, c.longitud], { radius: 8, color: '#fff', weight: 2, fillColor: '#e5383b', fillOpacity: 1 }).addTo(mapa)
+        .bindTooltip(c.codigo, { permanent: true, direction: 'right', offset: [8, 0] }).bindPopup('<b>' + texto(c.nombre) + ', ' + texto(c.pais) + '</b><br>Aeropuerto ' + texto(c.aeropuerto))
+        .on('click', function () { if (rutas.some(function (r) { return r.origen === c.codigo; })) { $('origen').value = c.codigo; pintar(); } });
+    });
+    mapa.on('click', function (e) { if (esperandoPunto) { esperandoPunto = false; aqui = [e.latlng.lat, e.latlng.lng]; calcularCamino(); } });
+    var origenes = rutas.map(function (r) { return r.origen; }).filter(function (c, i, l) { return l.indexOf(c) === i; });
+    $('origen').innerHTML = origenes.map(function (c) { return '<option value="' + c + '"' + (c === 'UIO' ? ' selected' : '') + '>' + texto(ciudades[c].nombre) + ' (' + c + ')</option>'; }).join('');
+    $('origen').onchange = pintar;
+    pintar();
+  }
+
+  function pintar() {
+    elegida = null; $('detalle').innerHTML = ''; capaRutas.clearLayers(); capaCamino.clearLayers();
+    var propias = rutas.filter(function (r) { return r.origen === $('origen').value; }), limites = L.latLngBounds([punto($('origen').value)]);
+    $('lista').innerHTML = '';
+    propias.forEach(function (r) {
+      r.linea = L.polyline(arco(punto(r.origen), punto(r.destino)), { color: '#1565c0', weight: 3, opacity: .75 }).addTo(capaRutas).on('click', function () { elegir(r); });
+      if (r.destino !== 'MAD' || propias.length === 1) limites.extend(punto(r.destino));
+      var b = document.createElement('button'); b.className = 'ruta'; b.onclick = function () { elegir(r); };
+      b.innerHTML = '<span>' + texto(ciudades[r.destino].nombre) + ' (' + r.destino + ')<small>' + Math.round(r.distanciaKm).toLocaleString('es') + ' km, ' + duracion(r.minutosVuelo) + '</small></span><b>desde $' + Number(r.valorDesde).toFixed(2) + '</b>';
+      $('lista').appendChild(b);
+    });
+    mapa.fitBounds(limites, { padding: [40, 40], maxZoom: 7 });
+  }
+
+  function elegir(r) {
+    elegida = r; esperandoPunto = false; capaCamino.clearLayers();
+    rutas.forEach(function (x) { if (x.linea) x.linea.setStyle({ color: x === r ? '#e5383b' : '#1565c0', weight: x === r ? 5 : 3 }); });
+    mapa.fitBounds(r.linea.getBounds(), { padding: [50, 50] });
+    var o = ciudades[r.origen];
+    $('detalle').innerHTML = '<h2>' + texto(o.nombre) + ' a ' + texto(ciudades[r.destino].nombre) + '</h2><p>' + Math.round(r.distanciaKm).toLocaleString('es') + ' km, unas ' + duracion(r.minutosVuelo) + ' de vuelo. Desde <b>$' + Number(r.valorDesde).toFixed(2) + '</b>.</p>'
+      + '<div class="acciones">' + (alBuscar ? '<button id="ver">Ver vuelos</button>' : '') + '<button id="llegar" class="claro">Cómo llegar al aeropuerto</button></div><div id="camino"></div>';
+    if (alBuscar) $('ver').onclick = function () { alBuscar(r.origen, r.destino); };
+    $('llegar').onclick = llegar; $('panel').scrollTop = 0;
+  }
+
+  function llegar() {
+    if (aqui) { calcularCamino(); return; }
+    $('camino').textContent = 'Obteniendo tu ubicación…';
+    var sin = function () { aqui = null; calcularCamino(); };
+    if (!navigator.geolocation) { sin(); return; }
+    navigator.geolocation.getCurrentPosition(function (p) { aqui = [p.coords.latitude, p.coords.longitude]; calcularCamino(); }, sin, { timeout: 8000 });
+  }
+
+  function calcularCamino() {
+    var r = elegida, destino = punto(r.origen), desde = aqui, nota = 'Desde tu punto de partida';
+    if (!desde || km(desde, destino) > 400) {
+      if (r.origen === 'UIO') { desde = CENTRO_QUITO; nota = 'Desde el centro de Quito'; }
+      else {
+        esperandoPunto = true; mapa.setView(destino, 11);
+        $('camino').textContent = 'No estás cerca de este aeropuerto. Toca el mapa para marcar desde dónde sales.'; return;
+      }
+    }
+    $('camino').textContent = 'Calculando el camino…'; capaCamino.clearLayers();
+    L.circleMarker(desde, { radius: 8, color: '#fff', weight: 3, fillColor: '#157347', fillOpacity: 1 }).addTo(capaCamino).bindTooltip('Salida');
+    fetch(OSRM + desde[1] + ',' + desde[0] + ';' + destino[1] + ',' + destino[0] + '?overview=full&geometries=geojson&steps=true')
+      .then(function (x) { return x.json(); }).then(function (d) {
+        if (d.code !== 'Ok') throw 0;
+        if (elegida !== r) return;
+        var ruta = d.routes[0], calles = ruta.legs[0].steps.map(function (p) { return p.name; }).filter(function (n, i, l) { return n && l.indexOf(n) === i; }).slice(0, 8);
+        mapa.fitBounds(L.geoJSON(ruta.geometry, { style: { color: '#157347', weight: 6 } }).addTo(capaCamino).getBounds(), { padding: [40, 40] });
+        $('camino').innerHTML = '<p>' + nota + ': <b>' + (ruta.distance / 1000).toFixed(1) + ' km, ' + duracion(ruta.duration / 60) + '</b> en auto hasta ' + texto(ciudades[r.origen].aeropuerto) + '.</p>'
+          + (calles.length ? '<ol>' + calles.map(function (c) { return '<li>' + texto(c) + '</li>'; }).join('') + '</ol>' : '') + '<div class="acciones"><button id="otro" class="claro">Cambiar punto de partida</button></div>';
+        $('otro').onclick = function () { esperandoPunto = true; $('camino').textContent = 'Toca el mapa para marcar desde dónde sales.'; };
+      }).catch(function () { if (elegida === r) $('camino').innerHTML = '<p class="error">No se pudo calcular el camino con OSRM. En línea recta hay ' + km(desde, destino).toFixed(1) + ' km.</p>'; });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Credenciales
+**/.env
+**/.env.*
+!**/.env.*.example
+
+# Java / Maven / NetBeans
+**/target/
+**/nbproject/private/
+**/nb-configuration.local.xml
+
+# Android / Gradle
+**/.gradle/
+**/build/
+**/local.properties
+**/.idea/
+**/*.iml
+**/captures/
+**/.cxx/
+**/.externalNativeBuild/
+
+# Kotlin
+**/.kotlin/

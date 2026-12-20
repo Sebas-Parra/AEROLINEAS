@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Viajecitos SA</title>
+  <link rel="icon" href="/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <section id="loginView" class="login">
+    <form id="loginForm" class="login-caja">
+      <img src="/images/logo.svg" alt="" width="56" height="56">
+      <h1>Viajecitos SA</h1>
+      <p>Inicia sesión para buscar y comprar tus vuelos.</p>
+      <div id="loginAviso" class="aviso error" role="alert" hidden></div>
+      <label>Usuario<input name="usuario" autocomplete="username" required></label>
+      <label>Contraseña<input name="clave" type="password" autocomplete="current-password" required></label>
+      <button class="btn">Iniciar sesión</button>
+    </form>
+  </section>
+
+  <div id="appView" hidden>
+    <header class="barra">
+      <div class="ancho">
+        <a class="marca" href="#vuelos"><img src="/images/logo.svg" alt="" width="34" height="34">Viajecitos SA</a>
+        <nav aria-label="Navegación principal">
+          <a href="#vuelos">Vuelos</a><a href="#carrito">Carrito <span id="carritoTotal" class="globo" hidden></span></a><a href="#compras">Mis compras</a>
+          <a href="#mapa">Mapa de rutas</a><a href="#moneda">Cambio de moneda</a><a href="#qr">Pagos QR</a><a href="#caja">Caja</a><a href="#registro">Registro</a>
+        </nav>
+        <button id="logout" class="salir">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="vuelos" class="vista">
+        <div class="hero"><h1>Encuentra tu próximo destino</h1><p>Explora el mundo con Viajecitos SA</p></div>
+        <div class="ancho">
+          <form id="buscarForm" class="tarjeta buscador">
+            <h2>Búsqueda de vuelos</h2>
+            <div class="campos">
+              <label>Origen<input name="origen" list="ciudades" maxlength="3" placeholder="Ej: UIO" autocomplete="off" required pattern="[A-Za-z]{3}" title="Código de 3 letras, por ejemplo UIO"></label>
+              <label>Destino<input name="destino" list="ciudades" maxlength="3" placeholder="Ej: GYE" autocomplete="off" required pattern="[A-Za-z]{3}" title="Código de 3 letras, por ejemplo GYE"></label>
+              <label>Fecha de viaje<input name="fecha" type="date" required></label>
+            </div>
+            <datalist id="ciudades"></datalist>
+            <button class="btn">Buscar vuelos</button>
+          </form>
+          <div id="resultados" aria-live="polite"></div>
+        </div>
+      </section>
+      <section id="carrito" class="vista ancho" hidden></section>
+      <section id="cobro" class="vista ancho" hidden></section>
+      <section id="compras" class="vista ancho" hidden></section>
+      <section id="factura" class="vista ancho" hidden></section>
+      <section id="amortizacion" class="vista ancho" hidden></section>
+      <section id="mapa" class="vista" hidden></section>
+      <section id="moneda" class="vista ancho" hidden></section>
+      <section id="qr" class="vista ancho" hidden></section>
+      <section id="registro" class="vista ancho" hidden></section>
+      <section id="orden" class="vista ancho" hidden></section>
+      <section id="caja" class="vista ancho" hidden></section>
+    </main>
+  </div>
+
+  <dialog id="dialogo" aria-labelledby="dialogoTitulo"></dialog>
+  <script src="/lib/qrcode.js"></script>
+  <script src="/js/mashup.js"></script>
+  <script src="/js/site.js"></script>
+</body>
+</html>
