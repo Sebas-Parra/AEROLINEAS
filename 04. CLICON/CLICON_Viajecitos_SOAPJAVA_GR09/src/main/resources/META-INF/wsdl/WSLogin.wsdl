@@ -94,7 +94,7 @@
   </binding>
   <service name="WSLogin">
     <port name="WSLoginPort" binding="tns:WSLoginPortBinding">
-      <soap:address location="http://localhost:8080/WS_Condor_SOAPJAVA_GR09/WSLogin"/>
+      <soap:address location="https://drinking-devoutly-situation.ngrok-free.dev/WS_Condor_SOAPJAVA_GR09/WSLogin"/>
     </port>
   </service>
 </definitions>

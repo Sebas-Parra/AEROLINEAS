@@ -55,7 +55,7 @@ fun LoginScreen(alEntrar: () -> Unit, vm: LoginViewModel = viewModel()) {
             TextButton(onClick = { opciones = !opciones }) { Text(if (opciones) "Ocultar servidor" else "Servidor: ${Sesion.servidor}") }
             if (opciones) {
                 Campo("Dirección del servidor SOAP", servidor, { servidor = it }, teclado = KeyboardOptions(keyboardType = KeyboardType.Uri))
-                Nota("En el emulador la PC es 10.0.2.2. En un celular usa la IP de la PC, por ejemplo http://192.168.1.10:8080/WS_Condor_SOAPJAVA_GR09")
+                Nota("Usa la URL del servidor SOAP que te compartió el administrador.")
                 Boton("Guardar servidor", { Sesion.cambiarServidor(context, servidor); opciones = false }, primario = false)
             }
         }

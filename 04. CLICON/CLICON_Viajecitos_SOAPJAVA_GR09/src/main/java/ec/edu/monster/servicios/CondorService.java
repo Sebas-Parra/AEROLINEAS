@@ -225,9 +225,9 @@ public final class CondorService {
                 if (in != null) {
                     p.load(in);
                 }
-                valor = p.getProperty("condor.servidor", "http://localhost:8080/WS_Condor_SOAPJAVA_GR09");
+                valor = p.getProperty("condor.servidor", "https://drinking-devoutly-situation.ngrok-free.dev/WS_Condor_SOAPJAVA_GR09");
             } catch (java.io.IOException e) {
-                valor = "http://localhost:8080/WS_Condor_SOAPJAVA_GR09";
+                valor = "https://drinking-devoutly-situation.ngrok-free.dev/WS_Condor_SOAPJAVA_GR09";
             }
         }
         return valor.strip().replaceAll("/+$", "");

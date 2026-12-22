@@ -229,7 +229,7 @@
   </binding>
   <service name="WSVuelos">
     <port name="WSVuelosPort" binding="tns:WSVuelosPortBinding">
-      <soap:address location="http://localhost:8080/WS_Condor_SOAPJAVA_GR09/WSVuelos"/>
+      <soap:address location="https://drinking-devoutly-situation.ngrok-free.dev/WS_Condor_SOAPJAVA_GR09/WSVuelos"/>
     </port>
   </service>
 </definitions>

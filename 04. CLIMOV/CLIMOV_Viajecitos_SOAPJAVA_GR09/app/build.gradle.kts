@@ -17,8 +17,8 @@ android {
         versionCode = 1
         versionName = "1.0"
         // Servidor SOAP de Aerolíneas Cóndor. 10.0.2.2 es la PC vista desde el emulador; en un celular
-        // se cambia en la pantalla de inicio de sesión (Servidor) o con -PsoapUrl=http://IP-DE-LA-PC:8080/WS_Condor_SOAPJAVA_GR09
-        buildConfigField("String", "SOAP_URL", "\"${providers.gradleProperty("soapUrl").orElse("http://10.0.2.2:8080/WS_Condor_SOAPJAVA_GR09").get()}\"")
+        // se cambia en la pantalla de inicio de sesión (Servidor) o con -PsoapUrl=https://drinking-devoutly-situation.ngrok-free.dev/WS_Condor_SOAPJAVA_GR09
+        buildConfigField("String", "SOAP_URL", "\"${providers.gradleProperty("soapUrl").orElse("https://drinking-devoutly-situation.ngrok-free.dev/WS_Condor_SOAPJAVA_GR09").get()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
