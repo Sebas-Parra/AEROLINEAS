@@ -58,6 +58,7 @@ object SoapCliente {
                 doOutput = true
                 setRequestProperty("Content-Type", "text/xml; charset=utf-8")
                 setRequestProperty("SOAPAction", "\"\"")
+                setRequestProperty("ngrok-skip-browser-warning", "true")
                 outputStream.use { it.write(salida.toByteArray()) }
             }
         } catch (e: IOException) {

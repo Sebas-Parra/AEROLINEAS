@@ -81,6 +81,8 @@ class CompraViewModel : BaseViewModel() {
     }
 
     fun total(): BigDecimal {
+        // La pantalla se dibuja antes de que LaunchedEffect llame a iniciar(): sin vuelo todavía, el total es 0.
+        if (!::vuelo.isInitialized) return BigDecimal.ZERO
         val subtotal = vuelo.valor.multiply(BigDecimal(elegidos.size))
         return subtotal.add(subtotal.multiply(IVA).setScale(2, RoundingMode.HALF_UP))
     }
